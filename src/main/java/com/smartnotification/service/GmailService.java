@@ -185,6 +185,22 @@ public class GmailService {
         }
     }
 
+    public String getEmailAddress(String accessToken) {
+
+        try {
+
+            Gmail gmail = buildGmailClient(accessToken);
+
+            return gmail.users()
+                    .getProfile("me")
+                    .execute()
+                    .getEmailAddress();
+
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     public BigInteger getCurrentHistoryId(String accessToken) {
 
         try {

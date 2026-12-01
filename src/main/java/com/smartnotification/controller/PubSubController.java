@@ -110,6 +110,18 @@ public class PubSubController {
             return ResponseEntity.ok("Already processed");
         }
 
+        ConnectedAccount connectedAccount =
+                connectedAccountRepository
+                        .findByGmailEmail(email)
+                        .orElse(null);
+
+        if (connectedAccount == null || !connectedAccount.isActive()) {
+
+            System.out.println("Account disconnected, ignoring push for " + email);
+
+            return ResponseEntity.ok("Ignored");
+        }
+
         List<EmailDto> emailDtos =
                 gmailService.getHistory(
                         token.getEmail(),
@@ -117,11 +129,6 @@ public class PubSubController {
 
         System.out.println("========== EMAIL DTOS ==========");
         System.out.println(emailDtos);
-
-        ConnectedAccount connectedAccount =
-                connectedAccountRepository
-                        .findByGmailEmail(email)
-                        .orElseThrow();
 
         User user = connectedAccount.getUser();
 
