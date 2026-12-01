@@ -17,6 +17,8 @@ public interface ConnectedAccountRepository extends JpaRepository<ConnectedAccou
     Optional<ConnectedAccount> findByGmailEmail(String gmailEmail);
 
     boolean existsByGmailEmail(String gmailEmail);
+
+    List<ConnectedAccount> findByActiveTrue();
     
    
 }
