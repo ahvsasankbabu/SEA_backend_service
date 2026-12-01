@@ -29,7 +29,11 @@ public class OAuthTokenService {
 
         token.setEmail(email);
         token.setAccessToken(accessToken);
-        token.setRefreshToken(refreshToken);
+        // Google only returns a refresh token on some grants; keep the old one
+        // rather than wiping it.
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            token.setRefreshToken(refreshToken);
+        }
         token.setExpiresAt(expiresAt);
 
         repository.save(token);

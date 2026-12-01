@@ -8,6 +8,7 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleRefreshTokenRequest;
 import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
@@ -31,6 +32,25 @@ public class GoogleCredentialService {
 
     public GoogleCredentialService(OAuthTokenService oauthTokenService) {
         this.oauthTokenService = oauthTokenService;
+    }
+
+    public String getClientId() {
+        return clientId;
+    }
+
+    /**
+     * Exchanges a server auth code from native Google Sign-In (Android) for
+     * access/refresh tokens. Native clients use an empty redirect URI.
+     */
+    public TokenResponse exchangeServerAuthCode(String serverAuthCode) throws Exception {
+        return new GoogleAuthorizationCodeTokenRequest(
+                GoogleNetHttpTransport.newTrustedTransport(),
+                GsonFactory.getDefaultInstance(),
+                clientId,
+                clientSecret,
+                serverAuthCode,
+                ""
+        ).execute();
     }
 
     public String getValidAccessToken(String email) throws Exception {
