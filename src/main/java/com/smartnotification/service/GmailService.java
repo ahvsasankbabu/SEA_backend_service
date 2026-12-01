@@ -165,6 +165,20 @@ public class GmailService {
         return "";
     }
 
+    private static final String INBOX = "INBOX";
+
+    /**
+     * A mail counts as received only if it landed in the inbox and is not a
+     * draft. Mail this account sent to someone else only gets the SENT
+     * label, so it is skipped; mail sent to yourself has INBOX too and is
+     * kept.
+     */
+    static boolean isReceivedMail(java.util.List<String> labelIds) {
+        return labelIds != null
+                && labelIds.contains(INBOX)
+                && !labelIds.contains("DRAFT");
+    }
+
     public WatchResponse startWatch(String accessToken) {
 
         try {
@@ -175,6 +189,11 @@ public class GmailService {
             watchRequest.setTopicName(
                     "projects/smart-notification-poc/topics/gmail-notifications"
             );
+            // Only push for changes to the inbox. Without this Gmail also
+            // pushes when this account sends a mail (the copy in Sent) or
+            // saves a draft, which looked like a new received mail.
+            watchRequest.setLabelIds(java.util.List.of(INBOX));
+            watchRequest.setLabelFilterBehavior("include");
 
             return gmail.users()
                     .watch("me", watchRequest)
@@ -236,6 +255,7 @@ public class GmailService {
                 .setHistoryTypes(
                         java.util.List.of("messageAdded")
                 )
+                .setLabelId(INBOX)
                 .execute();
 
 
@@ -285,6 +305,13 @@ public class GmailService {
 
                 for (var added : history.getMessagesAdded()) {
 
+                    if (!isReceivedMail(added.getMessage().getLabelIds())) {
+                        System.out.println("Skipping non-inbox message (sent/draft): "
+                                + added.getMessage().getId()
+                                + " labels=" + added.getMessage().getLabelIds());
+                        continue;
+                    }
+
                     System.out.println("Processing Message ID : " + added.getMessage().getId());
 
                     Message message;
@@ -296,6 +323,14 @@ public class GmailService {
                     } catch (Exception e) {
                         log.error("getMessage failed for messageId={}, skipping. reason={}",
                                 added.getMessage().getId(), e.getMessage(), e);
+                        continue;
+                    }
+
+                    // Labels can change between the history entry and now
+                    // (e.g. moved out of the inbox), so check again.
+                    if (!isReceivedMail(message.getLabelIds())) {
+                        System.out.println("Skipping non-inbox message (sent/draft): "
+                                + message.getId() + " labels=" + message.getLabelIds());
                         continue;
                     }
 
